@@ -1,6 +1,40 @@
-# Retriever: an autonomous search-and-retrieve robot
+<h1 align="center">Retriever</h1>
 
-![Retriever robot CAD model](media/images/cover.png)
+<p align="center">
+  <b>An autonomous search-and-retrieve robot: it finds a small wooden cylinder, picks it up and brings it home with no human input.</b>
+</p>
+
+<p align="center">
+  <img alt="Arduino C" src="https://img.shields.io/badge/firmware-Arduino%20C-00979D?logo=arduino&logoColor=white">
+  <img alt="MegaPi" src="https://img.shields.io/badge/controller-Makeblock%20MegaPi-orange">
+  <img alt="Fusion 360" src="https://img.shields.io/badge/CAD-Fusion%20360-blue">
+  <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-green">
+</p>
+
+<p align="center">
+  <img src="media/images/cover.png" width="800" alt="Retriever robot CAD model">
+</p>
+
+---
+
+## Table of contents
+- [What it does](#what-it-does)
+- [The challenge](#the-challenge)
+- [Design drawings](#design-drawings)
+- [How the robot works](#how-the-robot-works)
+- [Architecture](#architecture)
+- [Hardware](#hardware)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [Tech stack](#tech-stack)
+- [Known limitations](#known-limitations)
+- [Roadmap](#roadmap)
+- [Credits](#credits)
+- [Licence](#licence)
+
+---
+
+## What it does
 
 An autonomous robot built from a Makeblock Ultimate 2.0 kit (MegaPi controller). It searches a 1 m x 1 m area for a small wooden cylinder, picks it up, brings it back to its starting corner and drops it, with no human input after the start.
 
@@ -11,6 +45,12 @@ This was a first-year university engineering design challenge, built by a team o
 - A wooden cylinder (about 70 mm long, 15 mm diameter, standing on end) is placed at a random spot after the robot is set down.
 - The robot must find the cylinder, collect it, return to the start point, stop, then drop it, all autonomously.
 - Build only with parts from the Makeblock Ultimate 2.0 kit.
+
+## Design drawings
+
+| Dimensioned drawing | Parts-used drawing | Kit parts list |
+|---|---|---|
+| ![Design 1](media/images/design_1.jpg) | ![Design 2](media/images/design_2.jpg) | ![Parts used](media/images/parts_used.png) |
 
 ## How the robot works
 | Step | What the robot does |
@@ -24,6 +64,32 @@ This was a first-year university engineering design challenge, built by a team o
 | 7. Drop | Lowers the arm and opens the gripper. |
 
 Distances and angles come from the motor encoders (not timers). The two drive sides are kept in step with a simple proportional correction. Each move has a stall and a timeout guard, so a stuck wheel stops the run instead of driving blind.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Sense
+    U["Me Ultrasonic sensor<br/>3 to 400 cm"]
+    EN["Motor encoders<br/>distance and angle"]
+  end
+  subgraph Brain["MegaPi (ATmega2560), retriever.ino"]
+    SCAN["Scan<br/>6 degree steps,<br/>shortest valid echo"] --> AIM["Aim and centre"] --> APP["Approach<br/>shrinking steps"] --> GRAB["Grab"] --> RET["Return<br/>undo distance and turn"] --> DROP["Drop"]
+  end
+  subgraph Act
+    DR["2 drive motors<br/>P-correction keeps sides in step"]
+    ARM["Arm motor"]
+    GR["Gripper servo"]
+  end
+  U --> SCAN
+  U --> APP
+  EN --> DR
+  Brain --> DR
+  Brain --> ARM
+  Brain --> GR
+```
+
+Each move has a stall and a timeout guard, so a stuck wheel stops the run instead of driving blind. Settings live in `config.h`; values marked `CALIBRATE` must be measured for your robot.
 
 ## Hardware
 Controller: Makeblock MegaPi (ATmega2560). Sensing: Me Ultrasonic Sensor (3 cm to 400 cm). Actuation: 25 mm 9 V encoder DC motors (two 185 RPM for driving, one 86 RPM for the arm) and a servo that opens and closes the Makeblock Robot Gripper. Power: the kit's 7.2 V rechargeable pack.
@@ -39,7 +105,7 @@ The full parts list is in [hardware/parts.md](hardware/parts.md).
 
 Command-line build (optional): `arduino-cli compile -b arduino:avr:mega firmware/retriever`
 
-## Repository layout
+## Project structure
 ```
 firmware/retriever/   Arduino sketch (retriever.ino) and settings (config.h)
 docs/                 design notes and calibration guide
@@ -58,8 +124,27 @@ The sketch builds for the Arduino Mega 2560 against the official Makeblock libra
 - The robot keeps no map. It trusts its encoders, so wheel slip causes drift.
 - It does one run, then stops.
 
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Firmware | Arduino C (`retriever.ino`, `config.h`), Arduino Mega 2560 target |
+| Controller | Makeblock MegaPi (ATmega2560) |
+| Sensing and actuation | Ultrasonic sensor, encoder DC motors, servo gripper |
+| Library | Makeblock-Libraries (not included here) |
+| CAD | Fusion 360 |
+
+## Roadmap
+
+- [x] Scan, aim, approach, grab, return and drop, driven by encoders
+- [x] Stall and timeout guards on every move
+- [x] Calibration guide and settings in one `config.h`
+- [ ] Better search: the wide ultrasonic beam and weak echo from a 15 mm cylinder are the weakest part
+- [ ] Reduce drift from wheel slip (no map is kept today)
+- [ ] Add a demo video to `media/video`
+
 ## Credits
-Built on the Makeblock Ultimate 2.0 kit and the Makeblock-Libraries (MIT licensed, not included here). Team project.
+Built on the Makeblock Ultimate 2.0 kit and the Makeblock-Libraries (MIT licensed, not included here). Team project of four; robot design and programming by [@IyadZuberi](https://github.com/IyadZuberi).
 
 ## Licence
 MIT. See [LICENSE](LICENSE).
